@@ -28,9 +28,10 @@ button{background:#5865f2;color:#fff;cursor:pointer}button.g{background:#4e5058}
 <button onclick="login()">Giriş yap</button><button class="g" onclick="signup()">Kayıt ol</button><div id="err" class="s"></div></div>
 <div id="fr" class="full hide"><h3>👥 Arkadaşlar</h3><div class="row"><input id="fn" placeholder="Kullanıcı adı"><button onclick="addFriend()">Ekle</button></div>
 <div class="s">İstekler</div><div id="reqs"></div><div class="s">Arkadaşlar (tıkla = özel sohbet)</div><div id="fl"></div><button class="g" onclick="fr.classList.add('hide')">Kapat</button></div>
+<div id="mg" class="full hide"><h3>⚙️ Üyeler ve yetkiler</h3><div class="s">👑 sahip · 🛡️ moderatör · 👤 üye</div><div id="ml"></div><button class="off hide" id="del" onclick="delSrv()">🗑 Sunucuyu sil</button><button class="g" onclick="mg.classList.add('hide')">Kapat</button></div>
 <nav id="srv"></nav>
 <aside><h3 id="sname">Sunucu seç</h3><div id="rooms"></div>
-<button class="g" onclick="addRoom()">+ Oda</button><button class="g" onclick="invite()">🔗 Davet linki</button>
+<button class="g" id="ar" onclick="addRoom()">+ Oda</button><button class="g" id="inv" onclick="invite()">🔗 Davet linki</button><button class="g hide" id="adm" onclick="openMg()">⚙️ Yönet</button><button class="g hide" id="lv" onclick="leave()">🚪 Ayrıl</button>
 <div id="vc"><button id="vb" onclick="joinVoice()">🔊 Sese katıl</button><button id="mb" class="hide" onclick="mute()">🎤</button><button id="cb" class="hide g" onclick="cam()">📷</button><button id="sb" class="hide g" onclick="scr()">🖥️</button></div>
 <div style="flex:1"></div><div id="meN" class="s"></div><button class="g" onclick="A.signOut().then(()=>location.reload())">Çıkış</button></aside>
 <main><div id="grid"></div><div id="log"></div><div id="bar"><input id="msg" placeholder="Mesaj yaz..." onkeydown="event.key=='Enter'&&send()"><button onclick="send()">➤</button></div></main>
@@ -42,29 +43,45 @@ const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=
 let U,UN,S,R,uM,uS,uL,P,LS,vt,blank,live,hb,calls={},camOn,scrOn;
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 const fail=e=>err.textContent=e.message;
-document.addEventListener('click',e=>{const t=e.target.closest('[data-s],[data-r],[data-f],[data-q]');if(!t)return;const d=t.dataset;if(d.s)openSrv(d.s);else if(d.r)openRoom(d.r);else if(d.f)dm(d.f,d.n);else accept(d.q)});
+document.addEventListener('click',e=>{const t=e.target.closest('[data-s],[data-r],[data-f],[data-q],[data-dr],[data-dm],[data-a]');if(!t)return;const d=t.dataset;if(d.s)openSrv(d.s);
+ else if(d.dr){if(confirm('Oda silinsin mi?'))D.doc('servers/'+S).update({rooms:FV.arrayRemove(d.dr)}).catch(()=>alert('Yetkin yok'))}
+ else if(d.dm)D.doc(`servers/${S}/rooms/${R}/msgs/${d.dm}`).delete().catch(()=>alert('Yetkin yok'));else if(d.a)act(d.a,d.u);else if(d.r)openRoom(d.r);else if(d.f)dm(d.f,d.n);else accept(d.q)});
 function login(){A.signInWithEmailAndPassword(em.value,pw.value).catch(fail)}
-async function signup(){const n=un.value.trim(),l=n.toLowerCase();if(!/^[\wçğıöşü.]{3,20}$/i.test(n))return err.textContent='Kullanıcı adı 3-20 harf/rakam';
- try{if((await D.doc('usernames/'+l).get()).exists)return err.textContent='Bu ad alınmış';
- const c=await A.createUserWithEmailAndPassword(em.value,pw.value);await D.doc('usernames/'+l).set({uid:c.user.uid});await D.doc('users/'+c.user.uid).set({name:n});UN=n;start(c.user)}catch(e){fail(e)}}
-A.onAuthStateChanged(async u=>{if(u&&!U){UN=UN||(await D.doc('users/'+u.uid).get()).data()?.name;start(u)}});
+async function signup(){const n=un.value.trim(),l=n.toLowerCase();if(!/^[a-z0-9_.]{3,20}$/.test(l))return err.textContent='Kullanıcı adı 3-20 karakter: harf (Türkçe harf yok), rakam, _ veya .';
+ let c;signing=1;try{c=await A.createUserWithEmailAndPassword(em.value,pw.value);const b=D.batch();b.set(D.doc('users/'+c.user.uid),{name:n});b.set(D.doc('usernames/'+l),{uid:c.user.uid});await b.commit();UN=n;start(c.user)}
+ catch(e){if(c){await c.user.delete().catch(()=>{});err.textContent='Bu kullanıcı adı alınmış'}else fail(e)}signing=0}
+let signing;A.onAuthStateChanged(async u=>{if(u&&!U&&!signing){UN=UN||(await D.doc('users/'+u.uid).get()).data()?.name;start(u)}});
 async function start(u){if(U)return;U=u;auth.classList.add('hide');meN.textContent='👤 '+UN;
- const s=q.get('s');if(s)await D.doc('servers/'+s).update({members:FV.arrayUnion(U.uid)}).catch(()=>{});
+ let s=q.get('s');const ic=q.get('i');if(ic)try{const iv=(await D.doc('invites/'+ic).get()).data();s=iv.server;const b=D.batch();b.update(D.doc('servers/'+s),{members:FV.arrayUnion(U.uid)});b.set(D.doc(`servers/${s}/joins/${U.uid}`),{code:ic,t:FV.serverTimestamp()});if(iv.max)b.update(D.doc('invites/'+ic),{uses:FV.increment(1)});await b.commit().catch(()=>{})}catch(e){alert('Davet geçersiz veya süresi dolmuş');s=null}
  D.collection('servers').where('members','array-contains',U.uid).onSnapshot(x=>{
-  srv.innerHTML='<button onclick="fr.classList.remove(\'hide\')" title="Arkadaşlar">👥</button>'+x.docs.map(d=>`<button class="${d.id==S?'on':''}" title="${esc(d.data().name)}" data-s="${esc(d.id)}">${d.data().dm?'💬':esc(d.data().name[0].toUpperCase())}</button>`).join('')+'<button class="g" onclick="newSrv()" title="Sunucu oluştur">＋</button>';
+  srv.innerHTML='<button onclick="fr.classList.remove(\'hide\')" title="Arkadaşlar">👥</button>'+x.docs.filter(d=>!d.data().deleted).map(d=>`<button class="${d.id==S?'on':''}" title="${esc(d.data().name)}" data-s="${esc(d.id)}">${d.data().dm?'💬':esc(d.data().name[0].toUpperCase())}</button>`).join('')+'<button class="g" onclick="newSrv()" title="Sunucu oluştur">＋</button>';
   if(!S&&x.docs[0])openSrv(s||x.docs[0].id,q.get('r'))});
  D.collection('reqs').where('to','==',U.uid).onSnapshot(x=>reqs.innerHTML=x.docs.map(d=>`<div class="row"><span>${esc(d.data().fn)}</span><button data-q="${esc(d.id)}">Kabul</button></div>`).join('')||'<div class="s">Yok</div>');
  D.collection(`users/${U.uid}/friends`).onSnapshot(x=>fl.innerHTML=x.docs.map(d=>`<div class="rm" data-f="${esc(d.id)}" data-n="${esc(d.data().name)}">🟣 ${esc(d.data().name)}</div>`).join('')||'<div class="s">Henüz yok</div>')}
-async function newSrv(){const n=prompt('Sunucu adı');if(!n)return;const r=await D.collection('servers').add({name:n,owner:U.uid,members:[U.uid],rooms:['genel','oyun']});openSrv(r.id)}
+async function newSrv(){const n=prompt('Sunucu adı');if(!n)return;const r=await D.collection('servers').add({name:n,owner:U.uid,members:[U.uid],mods:[],bans:[],rooms:['genel','oyun']});openSrv(r.id)}
 function openSrv(id,r){if(P)leaveVoice();S=id;R=null;uS&&uS();srv.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.s==id));
- uS=D.doc('servers/'+id).onSnapshot(d=>{const v=d.data();if(!v)return;sname.textContent=v.name;window.SV=v;
-  if(!R||!v.rooms.includes(R))openRoom(v.rooms.includes(r)?r:v.rooms[0]);else drawRooms()})}
-function drawRooms(){rooms.innerHTML=SV.rooms.map(x=>`<div class="rm ${x==R?'on':''}" data-r="${esc(x)}"># ${esc(x)}</div>`).join('')}
+ uS=D.doc('servers/'+id).onSnapshot(d=>{const v=d.data();if(!v||v.deleted)return;sname.textContent=v.name;window.SV=v;
+  if(!R||!v.rooms.includes(R))openRoom(v.rooms.includes(r)?r:v.rooms[0]);else drawRooms();if(!mg.classList.contains('hide'))openMg()},()=>{})}
+const isMod=()=>SV&&(SV.owner==U.uid||(SV.mods||[]).includes(U.uid));
+function drawRooms(){const m=isMod()&&!SV.dm;rooms.innerHTML=SV.rooms.map(x=>`<div class="rm ${x==R?'on':''}" data-r="${esc(x)}"># ${esc(x)}${m&&SV.rooms.length>1?`<span data-dr="${esc(x)}" style="float:right">×</span>`:''}</div>`).join('');
+ adm.classList.toggle('hide',!m);ar.classList.toggle('hide',!m&&!SV.dm);inv.classList.toggle('hide',!!SV.dm);lv.classList.toggle('hide',!!SV.dm||SV.owner==U.uid)}
+async function openMg(){mg.classList.remove('hide');const o=SV.owner==U.uid,ms=SV.mods||[];del.classList.toggle('hide',!o);
+ const ns=await Promise.all(SV.members.map(u=>D.doc('users/'+u).get().then(d=>[u,d.data()?.name||'?'])));
+ ml.innerHTML=ns.map(([u,n])=>{let b='';if(u!=U.uid&&u!=SV.owner){if(o)b+=`<button class="g" data-a="mod" data-u="${esc(u)}">${ms.includes(u)?'Mod al':'Mod yap'}</button>`;
+  if(o||!ms.includes(u))b+=`<button class="g" data-a="kick" data-u="${esc(u)}">At</button><button class="off" data-a="ban" data-u="${esc(u)}">Banla</button>`}
+  return`<div class="row"><span>${u==SV.owner?'👑':ms.includes(u)?'🛡️':'👤'} ${esc(n)}</span>${b}</div>`}).join('')}
+async function act(a,u){const r=D.doc('servers/'+S),im=(SV.mods||[]).includes(u);try{
+ if(a=='mod')await r.update({mods:im?FV.arrayRemove(u):FV.arrayUnion(u)});
+ else{if(!confirm(a=='ban'?'Banlansın mı? (bir daha katılamaz)':'Sunucudan atılsın mı?'))return;const p={members:FV.arrayRemove(u)};if(im)p.mods=FV.arrayRemove(u);if(a=='ban')p.bans=FV.arrayUnion(u);await r.update(p)}}catch(e){alert('Yetkin yok')}}
+async function leave(){if(!confirm('Sunucudan ayrılınsın mı?'))return;const p={members:FV.arrayRemove(U.uid)};if((SV.mods||[]).includes(U.uid))p.mods=FV.arrayRemove(U.uid);await D.doc('servers/'+S).update(p);location.href=location.pathname}
+async function delSrv(){if(confirm('Sunucu herkes için silinsin mi?')){await D.doc('servers/'+S).update({deleted:true});location.href=location.pathname}}
 function openRoom(r){if(P)leaveVoice();R=r;drawRooms();uM&&uM();log.innerHTML='';history.replaceState(0,'','?s='+S+'&r='+encodeURIComponent(r));
- uM=D.collection(`servers/${S}/rooms/${r}/msgs`).orderBy('t').limitToLast(100).onSnapshot(x=>{log.innerHTML=x.docs.map(d=>{const m=d.data();return`<div><b>${esc(m.n)}</b> <span class="s">${new Date(m.t).toLocaleTimeString('tr',{hour:'2-digit',minute:'2-digit'})}</span><br>${esc(m.x)}</div>`}).join('');log.scrollTop=1e9})}
-function send(){const x=msg.value.trim();if(!x||!R)return;msg.value='';D.collection(`servers/${S}/rooms/${R}/msgs`).add({u:U.uid,n:UN,x:x.slice(0,2000),t:Date.now()})}
+ uM=D.collection(`servers/${S}/rooms/${r}/msgs`).orderBy('t').limitToLast(100).onSnapshot(x=>{log.innerHTML=x.docs.map(d=>{const m=d.data();return`<div><b>${esc(m.n)}</b> <span class="s">${(m.t?.toDate?m.t.toDate():new Date()).toLocaleTimeString('tr',{hour:'2-digit',minute:'2-digit'})}</span>${m.u==U.uid||isMod()?` <span class="s" data-dm="${esc(d.id)}" style="cursor:pointer">🗑</span>`:''}<br>${esc(m.x)}</div>`}).join('');log.scrollTop=1e9})}
+function send(){const x=msg.value.trim();if(!x||!R)return;msg.value='';D.collection(`servers/${S}/rooms/${R}/msgs`).add({u:U.uid,n:UN,x:x.slice(0,2000),t:FV.serverTimestamp()})}
 function addRoom(){const n=prompt('Oda adı');if(n&&S)D.doc('servers/'+S).update({rooms:FV.arrayUnion(n.toLowerCase().trim().replace(/[\s\/#?&'"]+/g,'-'))})}
-function invite(){if(!S)return;const l=location.origin+location.pathname+'?s='+S+'&r='+encodeURIComponent(R);navigator.clipboard?.writeText(l).then(()=>alert('Link kopyalandı:\n'+l),()=>prompt('Linki kopyala:',l))}
+async function invite(){if(!S||SV.dm)return;const c=[...crypto.getRandomValues(new Uint8Array(8))].map(b=>b.toString(36).padStart(2,'0')).join('').slice(0,12);
+ try{await D.doc('invites/'+c).set({server:S,sn:SV.name,by:U.uid,exp:firebase.firestore.Timestamp.fromMillis(Date.now()+7*864e5),max:0,uses:0})}catch(e){return alert('Davet oluşturulamadı')}
+ const l=location.origin+location.pathname+'?i='+c;navigator.clipboard?.writeText(l).then(()=>alert('7 gün geçerli davet linki kopyalandı:\n'+l),()=>prompt('Linki kopyala:',l))}
 async function addFriend(){const l=fn.value.trim().toLowerCase(),d=await D.doc('usernames/'+l).get();if(!d.exists)return alert('Kullanıcı bulunamadı');if(d.data().uid==U.uid)return;
  await D.doc('reqs/'+U.uid+'_'+d.data().uid).set({from:U.uid,fn:UN,to:d.data().uid});fn.value='';alert('İstek gönderildi')}
 async function accept(id){const r=(await D.doc('reqs/'+id).get()).data(),f=(await D.doc('users/'+r.from).get()).data().name;
