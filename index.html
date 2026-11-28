@@ -74,7 +74,7 @@ main{flex:1;display:flex;flex-direction:column;min-width:0;background:var(--b2);
 @keyframes fi{from{opacity:0;transform:translateY(4px)}}@keyframes pop{from{opacity:0;transform:scale(.96)}}@keyframes fd{from{opacity:0}}
 @media(max-width:1100px){#mem{display:none}body.memon #mem{display:block;position:fixed;right:0;top:0;bottom:0;z-index:8;box-shadow:var(--sh);animation:fi .2s}}
 @media(max-width:820px){aside{position:fixed;left:72px;top:0;bottom:0;z-index:7;transform:translateX(-140%);transition:transform .22s;box-shadow:var(--sh)}body.side aside{transform:none}#ham{display:block}.m{padding-right:12px}#cmp,#rpb{margin-left:8px;margin-right:8px}#tpc{display:none}}
-@media(max-width:480px){nav{width:62px}nav button{width:44px;height:44px}aside{left:62px;width:min(250px,calc(100vw - 62px))}.m{column-gap:10px;padding-left:10px}.rp{padding-left:50px}.card{padding:18px}}
+@media(max-width:480px){nav{width:62px;position:fixed;left:0;top:0;bottom:0;z-index:7;transform:translateX(-100%);transition:transform .22s}body.side nav{transform:none}.wel h1{font-size:22px}.lc{max-width:100%}nav button{width:44px;height:44px}aside{left:62px;width:min(250px,calc(100vw - 62px))}.m{column-gap:10px;padding-left:10px}.rp{padding-left:50px}.card{padding:18px}}
 </style></head><body>
 <div id="auth"><div class="card"><div class="logo"><img src="icon.svg" alt=""><div><h2>Mini Discord</h2><div class="s">Arkadaşlarınla konuş, oyna, takıl.</div></div></div>
 <div id="lg" class="col"><h3>Tekrar hoş geldin! 👋</h3><div class="lbl">E-posta</div><input id="em" type="email" placeholder="ornek@gmail.com (kullanıcı adı değil)" autocomplete="email">
