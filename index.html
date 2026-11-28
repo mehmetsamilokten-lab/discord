@@ -28,7 +28,7 @@ body.lt b,body.lt h3{color:#000}body.lt .full{background:#fff}body.lt .rm.on,bod
 </style></head><body>
 <div id="auth" class="full"><h2>🎧 Mini Discord</h2>
 <div id="lg" class="col"><h3>Giriş yap</h3><input id="em" type="email" placeholder="E-posta adresin (kullanıcı adı değil)"><div class="pw"><input id="pw" type="password" placeholder="Şifre" onkeydown="event.key=='Enter'&&login()"><span onclick="eye(this)">👁️</span></div>
-<button onclick="login()">Giriş yap</button><div class="s">Hesabın yok mu? <a href="#" onclick="sw(1);return false">Kayıt ol</a></div></div>
+<button onclick="login()">Giriş yap</button><div class="s">Hesabın yok mu? <a href="#" onclick="sw(1);return false">Kayıt ol</a> · <a href="#" onclick="rst();return false">Şifremi unuttum</a></div></div>
 <div id="rg" class="col hide"><h3>Kayıt ol</h3><input id="em2" type="email" placeholder="E-posta"><div class="pw"><input id="pw2" type="password" placeholder="Şifre (en az 6)"><span onclick="eye(this)">👁️</span></div>
 <input id="un" placeholder="Kullanıcı adı (a-z, 0-9, _ .)"><button onclick="signup()">Kayıt ol</button><div class="s">Zaten hesabın var mı? <a href="#" onclick="sw(0);return false">Giriş yap</a></div></div>
 <div id="err" class="s"></div></div>
@@ -59,10 +59,11 @@ firebase.initializeApp(CFG);const A=firebase.auth(),D=firebase.firestore(),FV=fi
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),q=new URLSearchParams(location.search);
 let U,UN,S,R,uM,uS,uL,P,LS,vt,blank,live,hb,calls={},camOn,scrOn;
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
-const fail=e=>err.textContent=({'auth/too-many-requests':'Çok fazla deneme yapıldı, 30-60 dk bekle veya başka internetten dene.','auth/invalid-credential':'E-posta veya şifre yanlış','auth/invalid-email':'E-posta adresi hatalı','auth/user-not-found':'Bu e-postayla hesap yok, önce kayıt ol'})[e.code]||e.message;
+const fail=e=>err.textContent=({'auth/too-many-requests':'Çok fazla deneme yapıldı, 30-60 dk bekle veya başka internetten dene.','auth/invalid-credential':'E-posta veya şifre yanlış ya da bu e-postayla hesap yok. Hesabın yoksa Kayıt ol\'a bas.','auth/invalid-email':'E-posta adresi hatalı','auth/user-not-found':'Bu e-postayla hesap yok, önce kayıt ol'})[e.code]||e.message;
 document.addEventListener('click',e=>{const t=e.target.closest('[data-s],[data-r],[data-f],[data-q],[data-dr],[data-dm],[data-a]');if(!t)return;const d=t.dataset;if(d.s)openSrv(d.s);
  else if(d.dr){if(confirm('Oda silinsin mi?'))D.doc('servers/'+S).update({rooms:FV.arrayRemove(d.dr)}).catch(()=>alert('Yetkin yok'))}
  else if(d.dm)D.doc(`servers/${S}/rooms/${R}/msgs/${d.dm}`).delete().catch(()=>alert('Yetkin yok'));else if(d.a)act(d.a,d.u);else if(d.r)openRoom(d.r);else if(d.f)dm(d.f,d.n);else accept(d.q)});
+function rst(){if(!em.value.includes('@'))return err.textContent='Önce e-posta adresini yaz.';A.sendPasswordResetEmail(em.value.trim()).then(()=>err.textContent='Hesap varsa sıfırlama e-postası gönderildi (spam klasörüne de bak).',fail)}
 function login(){if(!em.value.includes('@'))return err.textContent='Girişte kullanıcı adı değil, kayıt olurken yazdığın e-posta adresini yaz.';A.signInWithEmailAndPassword(em.value.trim(),pw.value).catch(fail)}
 async function signup(){const n=un.value.trim(),l=n.toLowerCase();if(!/^[a-z0-9_.]{3,20}$/.test(l))return err.textContent='Kullanıcı adı 3-20 karakter: harf (Türkçe harf yok), rakam, _ veya .';
  let c,nw;signing=1;try{c=A.currentUser?{user:A.currentUser}:(nw=1,await A.createUserWithEmailAndPassword(em2.value,pw2.value));const b=D.batch();b.set(D.doc('users/'+c.user.uid),{name:n,c:FV.serverTimestamp()});b.set(D.doc('usernames/'+l),{uid:c.user.uid});await b.commit();UN=n;ME={name:n};start(c.user)}
