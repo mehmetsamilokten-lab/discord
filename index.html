@@ -21,11 +21,28 @@ button{background:#5865f2;color:#fff;cursor:pointer}button.g{background:#4e5058}
 .t span{position:absolute;left:6px;bottom:8px;background:#000a;padding:2px 6px;border-radius:4px;font-size:13px}
 .full{position:fixed;inset:0;background:#313338;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;z-index:9;padding:20px;overflow:auto}
 .full>*{width:min(320px,100%)}.hide{display:none!important}.row{display:flex;gap:6px;align-items:center}.row>*:first-child{flex:1}
+a{color:#8ea1ff}.col{display:flex;flex-direction:column;gap:10px}.pw{position:relative}.pw input{width:100%;padding-right:42px}.pw span{position:absolute;right:10px;top:7px;cursor:pointer;user-select:none}
+body.lt{background:#fff;color:#2e3338}body.lt aside{background:#f2f3f5}body.lt nav{background:#e3e5e8}body.lt nav button{background:#fff}body.lt input{background:#e3e5e8;color:#000}
+body.lt b,body.lt h3{color:#000}body.lt .full{background:#fff}body.lt .rm.on,body.lt .rm:hover{background:#d7d9dc;color:#000}body.lt #grid{background:#e3e5e8}
 @media(max-width:600px){aside{width:130px}nav{width:54px}nav button{width:38px;height:38px}}
 </style></head><body>
 <div id="auth" class="full"><h2>🎧 Mini Discord</h2>
-<input id="em" placeholder="E-posta" type="email"><input id="pw" type="password" placeholder="Şifre (en az 6)"><input id="un" placeholder="Kullanıcı adı (sadece kayıtta)">
-<button onclick="login()">Giriş yap</button><button class="g" onclick="signup()">Kayıt ol</button><div id="err" class="s"></div></div>
+<div id="lg" class="col"><h3>Giriş yap</h3><input id="em" type="email" placeholder="E-posta"><div class="pw"><input id="pw" type="password" placeholder="Şifre" onkeydown="event.key=='Enter'&&login()"><span onclick="eye(this)">👁️</span></div>
+<button onclick="login()">Giriş yap</button><div class="s">Hesabın yok mu? <a href="#" onclick="sw(1);return false">Kayıt ol</a></div></div>
+<div id="rg" class="col hide"><h3>Kayıt ol</h3><input id="em2" type="email" placeholder="E-posta"><div class="pw"><input id="pw2" type="password" placeholder="Şifre (en az 6)"><span onclick="eye(this)">👁️</span></div>
+<input id="un" placeholder="Kullanıcı adı (a-z, 0-9, _ .)"><button onclick="signup()">Kayıt ol</button><div class="s">Zaten hesabın var mı? <a href="#" onclick="sw(0);return false">Giriş yap</a></div></div>
+<div id="err" class="s"></div></div>
+<div id="pf" class="full hide"><h3>👤 Profil</h3><div id="pv" style="font-size:56px;text-align:center"></div>
+<div class="s">Avatar (bir emoji)</div><input id="pa" maxlength="8" placeholder="😎" oninput="pv.textContent=this.value||'👤'">
+<div class="s">İsim rengi</div><input id="pc" type="color" style="height:44px;padding:4px">
+<div class="s">Hakkımda (isminin üstüne gelince görünür)</div><input id="pb" maxlength="100" placeholder="Kısa bir şey yaz">
+<button onclick="saveP()">Kaydet</button><button class="g" onclick="pf.classList.add('hide')">Kapat</button></div>
+<div id="st" class="full hide"><h3>⚙️ Ayarlar</h3><div class="s">Hesap: <span id="sm"></span></div>
+<div class="s">Şifre değiştir</div><div class="pw"><input id="op" type="password" placeholder="Mevcut şifre"><span onclick="eye(this)">👁️</span></div>
+<div class="pw"><input id="np" type="password" placeholder="Yeni şifre (en az 6)"><span onclick="eye(this)">👁️</span></div><button onclick="chPw()">Şifreyi değiştir</button>
+<label class="row"><span>🔔 Yeni mesaj sesi</span><input type="checkbox" id="snd" onchange="localStorage.snd=+this.checked"></label>
+<label class="row"><span>☀️ Açık tema</span><input type="checkbox" id="lt" onchange="theme(this.checked)"></label>
+<button class="off" onclick="A.signOut().then(()=>location.reload())">Çıkış yap</button><button class="g" onclick="st.classList.add('hide')">Kapat</button></div>
 <div id="fr" class="full hide"><h3>👥 Arkadaşlar</h3><div class="row"><input id="fn" placeholder="Kullanıcı adı"><button onclick="addFriend()">Ekle</button></div>
 <div class="s">İstekler</div><div id="reqs"></div><div class="s">Arkadaşlar (tıkla = özel sohbet)</div><div id="fl"></div><button class="g" onclick="fr.classList.add('hide')">Kapat</button></div>
 <div id="mg" class="full hide"><h3>⚙️ Üyeler ve yetkiler</h3><div class="s">👑 sahip · 🛡️ moderatör · 👤 üye</div><div id="ml"></div><button class="off hide" id="del" onclick="delSrv()">🗑 Sunucuyu sil</button><button class="g" onclick="mg.classList.add('hide')">Kapat</button></div>
@@ -33,7 +50,7 @@ button{background:#5865f2;color:#fff;cursor:pointer}button.g{background:#4e5058}
 <aside><h3 id="sname">Sunucu seç</h3><div id="rooms"></div>
 <button class="g" id="ar" onclick="addRoom()">+ Oda</button><button class="g" id="inv" onclick="invite()">🔗 Davet linki</button><button class="g hide" id="adm" onclick="openMg()">⚙️ Yönet</button><button class="g hide" id="lv" onclick="leave()">🚪 Ayrıl</button>
 <div id="vc"><button id="vb" onclick="joinVoice()">🔊 Sese katıl</button><button id="mb" class="hide" onclick="mute()">🎤</button><button id="cb" class="hide g" onclick="cam()">📷</button><button id="sb" class="hide g" onclick="scr()">🖥️</button></div>
-<div style="flex:1"></div><div id="meN" class="s"></div><button class="g" onclick="A.signOut().then(()=>location.reload())">Çıkış</button></aside>
+<div style="flex:1"></div><div id="meN" class="s"></div><div class="row"><button class="g" onclick="openP()">👤 Profil</button><button class="g" onclick="openSt()" title="Ayarlar">⚙️</button></div></aside>
 <main><div id="grid"></div><div id="log"></div><div id="bar"><input id="msg" placeholder="Mesaj yaz..." onkeydown="event.key=='Enter'&&send()"><button onclick="send()">➤</button></div></main>
 <script>
 // ↓↓↓ Firebase'den kopyaladığın config'i buraya yapıştır ↓↓↓
@@ -48,9 +65,9 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-s],[data-r
  else if(d.dm)D.doc(`servers/${S}/rooms/${R}/msgs/${d.dm}`).delete().catch(()=>alert('Yetkin yok'));else if(d.a)act(d.a,d.u);else if(d.r)openRoom(d.r);else if(d.f)dm(d.f,d.n);else accept(d.q)});
 function login(){A.signInWithEmailAndPassword(em.value,pw.value).catch(fail)}
 async function signup(){const n=un.value.trim(),l=n.toLowerCase();if(!/^[a-z0-9_.]{3,20}$/.test(l))return err.textContent='Kullanıcı adı 3-20 karakter: harf (Türkçe harf yok), rakam, _ veya .';
- let c,nw;signing=1;try{c=A.currentUser?{user:A.currentUser}:(nw=1,await A.createUserWithEmailAndPassword(em.value,pw.value));const b=D.batch();b.set(D.doc('users/'+c.user.uid),{name:n,c:FV.serverTimestamp()});b.set(D.doc('usernames/'+l),{uid:c.user.uid});await b.commit();UN=n;start(c.user)}
+ let c,nw;signing=1;try{c=A.currentUser?{user:A.currentUser}:(nw=1,await A.createUserWithEmailAndPassword(em2.value,pw2.value));const b=D.batch();b.set(D.doc('users/'+c.user.uid),{name:n,c:FV.serverTimestamp()});b.set(D.doc('usernames/'+l),{uid:c.user.uid});await b.commit();UN=n;ME={name:n};start(c.user)}
  catch(e){if(c&&nw)await c.user.delete().catch(()=>{});err.textContent=({'auth/too-many-requests':'Çok fazla deneme yapıldı, Firebase geçici olarak engelledi. 30-60 dk bekle veya başka internetten dene.','auth/invalid-credential':'E-posta veya şifre yanlış','auth/email-already-in-use':'Bu e-posta zaten kayıtlı','auth/weak-password':'Şifre en az 6 karakter','auth/invalid-email':'E-posta geçersiz','auth/operation-not-allowed':'Firebase: E-posta/Şifre etkin değil','auth/configuration-not-found':'Firebase: Authentication başlatılmamış','permission-denied':'Kullanıcı adı alınmış ya da Firestore kuralları yayınlanmamış'})[e.code]||('Hata: '+(e.code||e.message))}signing=0}
-let signing;A.onAuthStateChanged(async u=>{if(u&&!U&&!signing){UN=UN||(await D.doc('users/'+u.uid).get().catch(()=>null))?.data()?.name;if(!UN)return err.textContent='Hesabın var ama kullanıcı adın yok: kullanıcı adını yazıp "Kayıt ol"a bas.';start(u)}});
+let signing;A.onAuthStateChanged(async u=>{if(u&&!U&&!signing){const ud=(await D.doc('users/'+u.uid).get().catch(()=>null))?.data();UN=UN||ud?.name;ME=ud||{};if(!UN)return sw(1),err.textContent='Hesabın var ama kullanıcı adın yok: kullanıcı adını yazıp "Kayıt ol"a bas.';start(u)}});
 async function start(u){if(U)return;U=u;auth.classList.add('hide');meN.textContent='👤 '+UN;
  window.pres=()=>D.doc('presence/'+U.uid).set({n:UN,t:FV.serverTimestamp(),r:P&&window.SV?SV.name+' #'+R:''}).catch(()=>{});pres();setInterval(pres,30000);
  let s=q.get('s');const ic=q.get('i');if(ic)try{const iv=(await D.doc('invites/'+ic).get()).data();s=iv.server;const b=D.batch();b.update(D.doc('servers/'+s),{members:FV.arrayUnion(U.uid)});b.set(D.doc(`servers/${s}/joins/${U.uid}`),{code:ic,t:FV.serverTimestamp()});if(iv.max)b.update(D.doc('invites/'+ic),{uses:FV.increment(1)});await b.commit().catch(()=>{})}catch(e){alert('Davet geçersiz veya süresi dolmuş');s=null}
@@ -77,7 +94,19 @@ async function act(a,u){const r=D.doc('servers/'+S),im=(SV.mods||[]).includes(u)
 async function leave(){if(!confirm('Sunucudan ayrılınsın mı?'))return;const p={members:FV.arrayRemove(U.uid)};if((SV.mods||[]).includes(U.uid))p.mods=FV.arrayRemove(U.uid);await D.doc('servers/'+S).update(p);location.href=location.pathname}
 async function delSrv(){if(confirm('Sunucu herkes için silinsin mi?')){await D.doc('servers/'+S).update({deleted:true});location.href=location.pathname}}
 function openRoom(r){if(P)leaveVoice();R=r;drawRooms();uM&&uM();log.innerHTML='';history.replaceState(0,'','?s='+S+'&r='+encodeURIComponent(r));
- uM=D.collection(`servers/${S}/rooms/${r}/msgs`).orderBy('t').limitToLast(100).onSnapshot(x=>{log.innerHTML=x.docs.map(d=>{const m=d.data();return`<div><b>${esc(m.n)}</b> <span class="s">${(m.t?.toDate?m.t.toDate():new Date()).toLocaleTimeString('tr',{hour:'2-digit',minute:'2-digit'})}</span>${m.u==U.uid||isMod()?` <span class="s" data-dm="${esc(d.id)}" style="cursor:pointer">🗑</span>`:''}<br>${esc(m.x)}</div>`}).join('');log.scrollTop=1e9})}
+ let first=1;uM=D.collection(`servers/${S}/rooms/${r}/msgs`).orderBy('t').limitToLast(100).onSnapshot(x=>{if(!first&&x.docChanges().some(c=>c.type=='added'&&c.doc.data().u!=U.uid))beep();first=0;LM=x.docs;drawM()})}
+let LM=[],ME={};const UC={};
+function gu(u){if(!UC[u]){UC[u]={};D.doc('users/'+u).get().then(d=>{UC[u]=d.data()||{};drawM()}).catch(()=>{})}return UC[u]}
+function drawM(){const b=log.scrollHeight-log.scrollTop-log.clientHeight<80;log.innerHTML=LM.map(d=>{const m=d.data(),p=m.u?gu(m.u):{},c=/^#[0-9a-f]{6}$/i.test(p.col)?p.col:'';
+ return`<div><b style="color:${c}" title="${esc(p.bio)}">${esc(p.av||'👤')} ${esc(m.n)}</b> <span class="s">${(m.t?.toDate?m.t.toDate():new Date()).toLocaleTimeString('tr',{hour:'2-digit',minute:'2-digit'})}</span>${m.u==U.uid||isMod()?` <span class="s" data-dm="${esc(d.id)}" style="cursor:pointer">🗑</span>`:''}<br>${esc(m.x)}</div>`}).join('');if(b)log.scrollTop=1e9}
+function beep(){if(localStorage.snd!=1)return;try{const a=new AudioContext(),o=a.createOscillator(),g=a.createGain();o.frequency.value=880;g.gain.value=.05;o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+.12)}catch(e){}}
+function eye(e){const i=e.previousElementSibling;i.type=i.type=='password'?'text':'password';e.textContent=i.type=='password'?'👁️':'🙈'}
+function sw(r){lg.classList.toggle('hide',!!r);rg.classList.toggle('hide',!r);err.textContent=''}
+function openP(){pf.classList.remove('hide');pa.value=ME.av||'';pc.value=ME.col||'#ffffff';pb.value=ME.bio||'';pv.textContent=ME.av||'👤'}
+async function saveP(){const p={av:pa.value.trim().slice(0,8),col:pc.value,bio:pb.value.trim().slice(0,100)};try{await D.doc('users/'+U.uid).update(p);Object.assign(ME,p);UC[U.uid]=ME;drawM();pf.classList.add('hide')}catch(e){alert('Kaydedilemedi')}}
+function openSt(){st.classList.remove('hide');sm.textContent=U.email}
+async function chPw(){try{await U.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(U.email,op.value));await U.updatePassword(np.value);op.value=np.value='';alert('Şifre değişti ✅')}catch(e){alert(e.code=='auth/weak-password'?'Yeni şifre en az 6 karakter olmalı':e.code=='auth/too-many-requests'?'Çok fazla deneme, biraz bekle':'Mevcut şifre yanlış')}}
+function theme(v){document.body.classList.toggle('lt',v);localStorage.lt=+v}
 function send(){const x=msg.value.trim();if(!x||!R)return;msg.value='';D.collection(`servers/${S}/rooms/${R}/msgs`).add({u:U.uid,n:UN,x:x.slice(0,2000),t:FV.serverTimestamp()})}
 function addRoom(){const n=prompt('Oda adı');if(n&&S)D.doc('servers/'+S).update({rooms:FV.arrayUnion(n.toLowerCase().trim().replace(/[\s\/#?&'"]+/g,'-'))})}
 async function invite(){if(!S||SV.dm)return;const c=[...crypto.getRandomValues(new Uint8Array(8))].map(b=>b.toString(36).padStart(2,'0')).join('').slice(0,12);
@@ -108,5 +137,5 @@ function mute(){const t=LS.getAudioTracks()[0];if(!t)return;t.enabled=!t.enabled
 async function cam(){scrOn=0;if(camOn){camOn=0;return setV(blank=mkBlank())}try{const t=(await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:360},frameRate:{max:15}}})).getVideoTracks()[0];camOn=1;setV(t)}catch(e){alert('Kamera açılamadı')}}
 async function scr(){camOn=0;if(scrOn){scrOn=0;return setV(blank=mkBlank())}if(!navigator.mediaDevices.getDisplayMedia)return alert('Bu cihaz ekran paylaşamıyor (MacBook\'tan paylaşın)');
  try{const t=(await navigator.mediaDevices.getDisplayMedia({video:{width:{max:1280},height:{max:720},frameRate:{max:12}}})).getVideoTracks()[0];scrOn=1;t.onended=()=>{if(vt==t){scrOn=0;setV(blank=mkBlank())}};setV(t)}catch(e){}}
-addEventListener('beforeunload',()=>live?.delete());
+addEventListener('beforeunload',()=>live?.delete());theme(localStorage.lt==1);lt.checked=localStorage.lt==1;snd.checked=localStorage.snd==1;
 </script></body></html>
