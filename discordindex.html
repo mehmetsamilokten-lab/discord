@@ -36,7 +36,7 @@ button{background:#5865f2;color:#fff;cursor:pointer}button.g{background:#4e5058}
 <main><div id="grid"></div><div id="log"></div><div id="bar"><input id="msg" placeholder="Mesaj yaz..." onkeydown="event.key=='Enter'&&send()"><button onclick="send()">➤</button></div></main>
 <script>
 // ↓↓↓ Firebase'den kopyaladığın config'i buraya yapıştır ↓↓↓
-const CFG={apiKey:"",authDomain:"",projectId:"",appId:""};
+const CFG={apiKey:"AIzaSyB-zQAdurnDXkspes-BSfqOVOw4xmA170o",authDomain:"discord-d4826.firebaseapp.com",projectId:"discord-d4826",storageBucket:"discord-d4826.firebasestorage.app",messagingSenderId:"520926552482",appId:"1:520926552482:web:5cb31bd50da672846252fb"};
 firebase.initializeApp(CFG);const A=firebase.auth(),D=firebase.firestore(),FV=firebase.firestore.FieldValue;
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),q=new URLSearchParams(location.search);
 let U,UN,S,R,uM,uS,uL,P,LS,vt,blank,live,hb,calls={},camOn,scrOn;
