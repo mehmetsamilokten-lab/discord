@@ -1,0 +1,57 @@
+<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mini Discord</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui;background:#313338;color:#dbdee1;height:100vh;display:flex}
+#side{width:200px;background:#2b2d31;padding:12px;display:flex;flex-direction:column;gap:8px}
+#main{flex:1;display:flex;flex-direction:column}#log{flex:1;overflow:auto;padding:12px}
+#log div{margin:4px 0}b{color:#fff}.s{color:#949ba4;font-style:italic}
+input,button{font:inherit;padding:10px;border:0;border-radius:6px}input{background:#383a40;color:#fff}
+button{background:#5865f2;color:#fff;cursor:pointer}button.off{background:#da373c}
+#bar{display:flex;gap:8px;padding:12px}#bar input{flex:1}
+#login{position:fixed;inset:0;background:#313338;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center}
+.u{padding:4px 0}.u:before{content:"🟢 "}
+@media(max-width:600px){#side{width:120px}}
+</style></head><body>
+<div id="login"><h2>🎧 Mini Discord</h2><input id="nm" placeholder="Adın"><input id="rm" placeholder="Oda kodu (örn. bomba)"><button onclick="go()">Katıl</button></div>
+<div id="side"><b>Odadakiler</b><div id="us"></div><button id="mic" onclick="mute()">🎤 Mikrofon açık</button></div>
+<div id="main"><div id="log"></div><div id="bar"><input id="msg" placeholder="Mesaj yaz..." onkeydown="event.key=='Enter'&&send()"><button onclick="send()">Gönder</button></div></div>
+<script>
+let me,name,stream,host=false,hostId,conns={},names={},calls={};
+const $=id=>document.getElementById(id);
+nm.value=localStorage.n||'';rm.value=localStorage.r||'';
+function add(h,c){const d=document.createElement('div');if(c)d.className=c;d.innerHTML=h;log.append(d);log.scrollTop=1e9}
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function users(){us.innerHTML=Object.values(names).map(n=>'<div class=u>'+esc(n)+'</div>').join('')}
+async function go(){
+ name=nm.value.trim()||'Oyuncu';const r=rm.value.trim().toLowerCase().replace(/\W/g,'')||'oda';
+ localStorage.n=name;localStorage.r=r;hostId='mdisc-'+r;login.remove();
+ try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){add('Mikrofon izni yok, sadece yazı.','s')}
+ start(hostId);
+}
+function start(id){
+ me=id?new Peer(id):new Peer();
+ me.on('open',i=>{names[i]=name;users();
+  if(i==hostId){host=true;add('Oda kuruldu. Arkadaşın aynı oda koduyla girsin.','s')}
+  else link(me.connect(hostId))});
+ me.on('error',e=>{if(e.type=='unavailable-id')start();else add('Hata: '+e.type,'s')});
+ me.on('connection',link);
+ me.on('call',c=>{c.answer(stream);play(c)});
+}
+function link(c){
+ c.on('open',()=>{conns[c.peer]=c;c.send({t:'hi',n:name})});
+ c.on('data',d=>{
+  if(d.t=='hi'){names[c.peer]=d.n;users();add(esc(d.n)+' katıldı','s');
+   if(host){bc({t:'list',l:names});}}
+  if(d.t=='list'){Object.assign(names,d.l);users();
+   for(const p in d.l)if(p!=me.id&&p!=hostId&&!conns[p]&&me.id>p)link(me.connect(p));
+   for(const p in d.l)if(p!=me.id&&!calls[p]&&stream&&(p==hostId||me.id>p))play(me.call(p,stream))}
+  if(d.t=='m'){add('<b>'+esc(d.n)+':</b> '+esc(d.x))}
+ });
+ c.on('close',()=>{add(esc(names[c.peer]||'?')+' ayrıldı','s');delete conns[c.peer];delete names[c.peer];users()});
+}
+function play(c){calls[c.peer]=c;c.on('stream',s=>{let a=$('a'+c.peer)||document.body.appendChild(Object.assign(document.createElement('audio'),{id:'a'+c.peer,autoplay:true}));a.srcObject=s});c.on('close',()=>{delete calls[c.peer];$('a'+c.peer)?.remove()})}
+function bc(d){for(const p in conns)conns[p].send(d)}
+function send(){const x=msg.value.trim();if(!x)return;msg.value='';add('<b>'+esc(name)+':</b> '+esc(x));bc({t:'m',n:name,x})}
+function mute(){if(!stream)return;const t=stream.getAudioTracks()[0];t.enabled=!t.enabled;mic.textContent=t.enabled?'🎤 Mikrofon açık':'🔇 Sessiz';mic.className=t.enabled?'':'off'}
+</script></body></html>
