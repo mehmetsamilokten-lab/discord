@@ -48,10 +48,11 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-s],[data-r
  else if(d.dm)D.doc(`servers/${S}/rooms/${R}/msgs/${d.dm}`).delete().catch(()=>alert('Yetkin yok'));else if(d.a)act(d.a,d.u);else if(d.r)openRoom(d.r);else if(d.f)dm(d.f,d.n);else accept(d.q)});
 function login(){A.signInWithEmailAndPassword(em.value,pw.value).catch(fail)}
 async function signup(){const n=un.value.trim(),l=n.toLowerCase();if(!/^[a-z0-9_.]{3,20}$/.test(l))return err.textContent='Kullanıcı adı 3-20 karakter: harf (Türkçe harf yok), rakam, _ veya .';
- let c;signing=1;try{c=await A.createUserWithEmailAndPassword(em.value,pw.value);const b=D.batch();b.set(D.doc('users/'+c.user.uid),{name:n});b.set(D.doc('usernames/'+l),{uid:c.user.uid});await b.commit();UN=n;start(c.user)}
+ let c;signing=1;try{c=await A.createUserWithEmailAndPassword(em.value,pw.value);const b=D.batch();b.set(D.doc('users/'+c.user.uid),{name:n,c:FV.serverTimestamp()});b.set(D.doc('usernames/'+l),{uid:c.user.uid});await b.commit();UN=n;start(c.user)}
  catch(e){if(c)await c.user.delete().catch(()=>{});err.textContent=({'auth/email-already-in-use':'Bu e-posta zaten kayıtlı','auth/weak-password':'Şifre en az 6 karakter','auth/invalid-email':'E-posta geçersiz','auth/operation-not-allowed':'Firebase: E-posta/Şifre etkin değil','auth/configuration-not-found':'Firebase: Authentication başlatılmamış','permission-denied':'Kullanıcı adı alınmış ya da Firestore kuralları yayınlanmamış'})[e.code]||('Hata: '+(e.code||e.message))}signing=0}
 let signing;A.onAuthStateChanged(async u=>{if(u&&!U&&!signing){UN=UN||(await D.doc('users/'+u.uid).get()).data()?.name;start(u)}});
 async function start(u){if(U)return;U=u;auth.classList.add('hide');meN.textContent='👤 '+UN;
+ window.pres=()=>D.doc('presence/'+U.uid).set({n:UN,t:FV.serverTimestamp(),r:P&&window.SV?SV.name+' #'+R:''}).catch(()=>{});pres();setInterval(pres,30000);
  let s=q.get('s');const ic=q.get('i');if(ic)try{const iv=(await D.doc('invites/'+ic).get()).data();s=iv.server;const b=D.batch();b.update(D.doc('servers/'+s),{members:FV.arrayUnion(U.uid)});b.set(D.doc(`servers/${s}/joins/${U.uid}`),{code:ic,t:FV.serverTimestamp()});if(iv.max)b.update(D.doc('invites/'+ic),{uses:FV.increment(1)});await b.commit().catch(()=>{})}catch(e){alert('Davet geçersiz veya süresi dolmuş');s=null}
  D.collection('servers').where('members','array-contains',U.uid).onSnapshot(x=>{
   srv.innerHTML='<button onclick="fr.classList.remove(\'hide\')" title="Arkadaşlar">👥</button>'+x.docs.filter(d=>!d.data().deleted).map(d=>`<button class="${d.id==S?'on':''}" title="${esc(d.data().name)}" data-s="${esc(d.id)}">${d.data().dm?'💬':esc(d.data().name[0].toUpperCase())}</button>`).join('')+'<button class="g" onclick="newSrv()" title="Sunucu oluştur">＋</button>';
@@ -97,8 +98,8 @@ async function joinVoice(){if(P)return leaveVoice();if(!R)return;LS=new MediaStr
  P.on('open',id=>{const col=D.collection(`servers/${S}/rooms/${R}/live`);live=col.doc(U.uid);const beat=()=>live.set({p:id,n:UN,t:Date.now()});beat();hb=setInterval(beat,15000);
   uL=col.onSnapshot(x=>x.docChanges().forEach(ch=>{const v=ch.doc.data();if(ch.doc.id==U.uid)return;
    if(ch.type=='removed')return calls[v.p]?.close();if(Date.now()-v.t>45000||calls[v.p])return;if(id>v.p)hook(P.call(v.p,LS,{metadata:UN}),v.n)}))});
- tile('me',UN+' (sen)',new MediaStream([vt]),1);vb.textContent='📴 Ayrıl';vb.className='off';[mb,cb,sb].forEach(b=>b.classList.remove('hide'))}
-function leaveVoice(){clearInterval(hb);live?.delete();uL&&uL();Object.values(calls).forEach(c=>c.close());P.destroy();P=null;calls={};LS.getTracks().forEach(t=>t.stop());
+ tile('me',UN+' (sen)',new MediaStream([vt]),1);pres();vb.textContent='📴 Ayrıl';vb.className='off';[mb,cb,sb].forEach(b=>b.classList.remove('hide'))}
+function leaveVoice(){clearInterval(hb);live?.delete();uL&&uL();Object.values(calls).forEach(c=>c.close());P.destroy();P=null;pres();calls={};LS.getTracks().forEach(t=>t.stop());
  grid.innerHTML='';camOn=scrOn=0;vb.textContent='🔊 Sese katıl';vb.className='';[mb,cb,sb].forEach(b=>b.classList.add('hide'))}
 function setV(t){if(vt!=blank)vt.stop();LS.removeTrack(vt);LS.addTrack(t);vt=t;
  Object.values(calls).forEach(c=>c.peerConnection?.getSenders().find(s=>s.track?.kind=='video')?.replaceTrack(t));tile('me',UN+' (sen)',new MediaStream([t]),1);

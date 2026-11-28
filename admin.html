@@ -1,0 +1,28 @@
+<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Yönetim Paneli</title><link rel="icon" href="icon.svg">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>body{font-family:system-ui;background:#313338;color:#dbdee1;margin:0;padding:16px}h2,h3{color:#fff}.c{display:flex;gap:10px;flex-wrap:wrap}
+.k{background:#2b2d31;border-radius:10px;padding:14px 18px;min-width:120px}.k b{font-size:28px;color:#fff;display:block}
+table{width:100%;border-collapse:collapse;background:#2b2d31;border-radius:10px;overflow:hidden;margin-bottom:20px}td,th{padding:8px;text-align:left;border-bottom:1px solid #3f4147}
+th{color:#949ba4;font-weight:500}.on{color:#23a55a}a{color:#8ea1ff}code{background:#1e1f22;padding:4px 8px;border-radius:4px;user-select:all}</style></head><body>
+<h2>📊 Yönetim Paneli</h2><div id="st">Yükleniyor…</div>
+<div id="app" hidden><div class="c"><div class="k"><b id="nu">0</b>Kullanıcı</div><div class="k"><b id="no">0</b>Çevrimiçi</div><div class="k"><b id="nv">0</b>Sesli odada</div><div class="k"><b id="ns">0</b>Sunucu</div></div>
+<h3>Kullanıcılar</h3><table><thead><tr><th>Ad</th><th>Kayıt</th><th>Durum</th><th>Sesli oda</th></tr></thead><tbody id="ut"></tbody></table>
+<h3>Sunucular</h3><table><thead><tr><th>Ad</th><th>Üye</th><th>Sahip</th><th>Durum</th></tr></thead><tbody id="stb"></tbody></table></div>
+<script>
+firebase.initializeApp({apiKey:"AIzaSyB-zQAdurnDXkspes-BSfqOVOw4xmA170o",authDomain:"discord-d4826.firebaseapp.com",projectId:"discord-d4826",appId:"1:520926552482:web:5cb31bd50da672846252fb"});
+const A=firebase.auth(),D=firebase.firestore(),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');let U={},P={},Sv=[];
+const fmt=t=>t?.toDate?t.toDate().toLocaleString('tr',{dateStyle:'short',timeStyle:'short'}):'—';
+const on=u=>!!(P[u]?.t?.toMillis&&Date.now()-P[u].t.toMillis()<75000);
+function draw(){const ids=Object.keys(U).sort((a,b)=>on(b)-on(a));nu.textContent=ids.length;no.textContent=ids.filter(on).length;nv.textContent=ids.filter(u=>on(u)&&P[u].r).length;ns.textContent=Sv.filter(s=>!s.deleted&&!s.dm).length;
+ ut.innerHTML=ids.map(u=>`<tr><td>${esc(U[u].name)}</td><td>${fmt(U[u].c)}</td><td>${on(u)?'<span class=on>● Çevrimiçi</span>':'○ '+(P[u]?'Son: '+fmt(P[u].t):'—')}</td><td>${on(u)&&P[u].r?'🔊 '+esc(P[u].r):''}</td></tr>`).join('');
+ stb.innerHTML=Sv.filter(s=>!s.dm).map(s=>`<tr><td>${esc(s.name)}</td><td>${s.members.length}</td><td>${esc(U[s.owner]?.name||'?')}</td><td>${s.deleted?'Silindi':'Aktif'}</td></tr>`).join('')}
+A.onAuthStateChanged(async u=>{if(!u)return st.innerHTML='Önce <a href="./">uygulamaya</a> giriş yap, sonra bu sayfayı yenile.';
+ const a=await D.doc('admins/'+u.uid).get().catch(()=>null);
+ if(!a?.exists)return st.innerHTML='Yetkin yok. Firebase → Firestore\'da <b>admins</b> koleksiyonu oluştur ve şu Belge Kimliği ile bir belge ekle:<br><br><code>'+u.uid+'</code>';
+ st.hidden=true;app.hidden=false;
+ D.collection('users').onSnapshot(x=>{U={};x.forEach(d=>U[d.id]=d.data());draw()});
+ D.collection('presence').onSnapshot(x=>{P={};x.forEach(d=>P[d.id]=d.data());draw()});
+ D.collection('servers').onSnapshot(x=>{Sv=x.docs.map(d=>d.data());draw()});setInterval(draw,15000)});
+</script></body></html>
