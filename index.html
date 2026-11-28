@@ -42,6 +42,7 @@ const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=
 let U,UN,S,R,uM,uS,uL,P,LS,vt,blank,live,hb,calls={},camOn,scrOn;
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 const fail=e=>err.textContent=e.message;
+document.addEventListener('click',e=>{const t=e.target.closest('[data-s],[data-r],[data-f],[data-q]');if(!t)return;const d=t.dataset;if(d.s)openSrv(d.s);else if(d.r)openRoom(d.r);else if(d.f)dm(d.f,d.n);else accept(d.q)});
 function login(){A.signInWithEmailAndPassword(em.value,pw.value).catch(fail)}
 async function signup(){const n=un.value.trim(),l=n.toLowerCase();if(!/^[\wçğıöşü.]{3,20}$/i.test(n))return err.textContent='Kullanıcı adı 3-20 harf/rakam';
  try{if((await D.doc('usernames/'+l).get()).exists)return err.textContent='Bu ad alınmış';
@@ -50,25 +51,25 @@ A.onAuthStateChanged(async u=>{if(u&&!U){UN=UN||(await D.doc('users/'+u.uid).get
 async function start(u){if(U)return;U=u;auth.classList.add('hide');meN.textContent='👤 '+UN;
  const s=q.get('s');if(s)await D.doc('servers/'+s).update({members:FV.arrayUnion(U.uid)}).catch(()=>{});
  D.collection('servers').where('members','array-contains',U.uid).onSnapshot(x=>{
-  srv.innerHTML='<button onclick="fr.classList.remove(\'hide\')" title="Arkadaşlar">👥</button>'+x.docs.map(d=>`<button class="${d.id==S?'on':''}" title="${esc(d.data().name)}" onclick="openSrv('${d.id}')">${d.data().dm?'💬':esc(d.data().name[0].toUpperCase())}</button>`).join('')+'<button class="g" onclick="newSrv()" title="Sunucu oluştur">＋</button>';
+  srv.innerHTML='<button onclick="fr.classList.remove(\'hide\')" title="Arkadaşlar">👥</button>'+x.docs.map(d=>`<button class="${d.id==S?'on':''}" title="${esc(d.data().name)}" data-s="${esc(d.id)}">${d.data().dm?'💬':esc(d.data().name[0].toUpperCase())}</button>`).join('')+'<button class="g" onclick="newSrv()" title="Sunucu oluştur">＋</button>';
   if(!S&&x.docs[0])openSrv(s||x.docs[0].id,q.get('r'))});
- D.collection('reqs').where('to','==',U.uid).onSnapshot(x=>reqs.innerHTML=x.docs.map(d=>`<div class="row"><span>${esc(d.data().fn)}</span><button onclick="accept('${d.id}')">Kabul</button></div>`).join('')||'<div class="s">Yok</div>');
- D.collection(`users/${U.uid}/friends`).onSnapshot(x=>fl.innerHTML=x.docs.map(d=>`<div class="rm" onclick="dm('${d.id}','${esc(d.data().name)}')">🟣 ${esc(d.data().name)}</div>`).join('')||'<div class="s">Henüz yok</div>')}
+ D.collection('reqs').where('to','==',U.uid).onSnapshot(x=>reqs.innerHTML=x.docs.map(d=>`<div class="row"><span>${esc(d.data().fn)}</span><button data-q="${esc(d.id)}">Kabul</button></div>`).join('')||'<div class="s">Yok</div>');
+ D.collection(`users/${U.uid}/friends`).onSnapshot(x=>fl.innerHTML=x.docs.map(d=>`<div class="rm" data-f="${esc(d.id)}" data-n="${esc(d.data().name)}">🟣 ${esc(d.data().name)}</div>`).join('')||'<div class="s">Henüz yok</div>')}
 async function newSrv(){const n=prompt('Sunucu adı');if(!n)return;const r=await D.collection('servers').add({name:n,owner:U.uid,members:[U.uid],rooms:['genel','oyun']});openSrv(r.id)}
-function openSrv(id,r){if(P)leaveVoice();S=id;R=null;uS&&uS();srv.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.getAttribute('onclick')==`openSrv('${id}')`));
+function openSrv(id,r){if(P)leaveVoice();S=id;R=null;uS&&uS();srv.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.s==id));
  uS=D.doc('servers/'+id).onSnapshot(d=>{const v=d.data();if(!v)return;sname.textContent=v.name;window.SV=v;
   if(!R||!v.rooms.includes(R))openRoom(v.rooms.includes(r)?r:v.rooms[0]);else drawRooms()})}
-function drawRooms(){rooms.innerHTML=SV.rooms.map(x=>`<div class="rm ${x==R?'on':''}" onclick="openRoom('${x}')"># ${esc(x)}</div>`).join('')}
+function drawRooms(){rooms.innerHTML=SV.rooms.map(x=>`<div class="rm ${x==R?'on':''}" data-r="${esc(x)}"># ${esc(x)}</div>`).join('')}
 function openRoom(r){if(P)leaveVoice();R=r;drawRooms();uM&&uM();log.innerHTML='';history.replaceState(0,'','?s='+S+'&r='+encodeURIComponent(r));
  uM=D.collection(`servers/${S}/rooms/${r}/msgs`).orderBy('t').limitToLast(100).onSnapshot(x=>{log.innerHTML=x.docs.map(d=>{const m=d.data();return`<div><b>${esc(m.n)}</b> <span class="s">${new Date(m.t).toLocaleTimeString('tr',{hour:'2-digit',minute:'2-digit'})}</span><br>${esc(m.x)}</div>`}).join('');log.scrollTop=1e9})}
-function send(){const x=msg.value.trim();if(!x||!R)return;msg.value='';D.collection(`servers/${S}/rooms/${R}/msgs`).add({n:UN,x,t:Date.now()})}
+function send(){const x=msg.value.trim();if(!x||!R)return;msg.value='';D.collection(`servers/${S}/rooms/${R}/msgs`).add({u:U.uid,n:UN,x:x.slice(0,2000),t:Date.now()})}
 function addRoom(){const n=prompt('Oda adı');if(n&&S)D.doc('servers/'+S).update({rooms:FV.arrayUnion(n.toLowerCase().trim().replace(/[\s\/#?&'"]+/g,'-'))})}
 function invite(){if(!S)return;const l=location.origin+location.pathname+'?s='+S+'&r='+encodeURIComponent(R);navigator.clipboard?.writeText(l).then(()=>alert('Link kopyalandı:\n'+l),()=>prompt('Linki kopyala:',l))}
 async function addFriend(){const l=fn.value.trim().toLowerCase(),d=await D.doc('usernames/'+l).get();if(!d.exists)return alert('Kullanıcı bulunamadı');if(d.data().uid==U.uid)return;
- await D.collection('reqs').add({from:U.uid,fn:UN,to:d.data().uid});fn.value='';alert('İstek gönderildi')}
+ await D.doc('reqs/'+U.uid+'_'+d.data().uid).set({from:U.uid,fn:UN,to:d.data().uid});fn.value='';alert('İstek gönderildi')}
 async function accept(id){const r=(await D.doc('reqs/'+id).get()).data(),f=(await D.doc('users/'+r.from).get()).data().name;
  await D.doc(`users/${U.uid}/friends/${r.from}`).set({name:f});await D.doc(`users/${r.from}/friends/${U.uid}`).set({name:UN});D.doc('reqs/'+id).delete()}
-async function dm(f,n){const id='dm_'+[U.uid,f].sort().join('_');await D.doc('servers/'+id).set({name:UN+' & '+n,dm:true,members:[U.uid,f],rooms:['sohbet']},{merge:true});fr.classList.add('hide');openSrv(id)}
+async function dm(f,n){const id='dm_'+[U.uid,f].sort().join('_');await D.doc('servers/'+id).set({name:UN+' & '+n,dm:true,owner:U.uid,members:[U.uid,f],rooms:['sohbet']}).catch(()=>{});fr.classList.add('hide');openSrv(id)}
 // ---- Ses / kamera / ekran ----
 function mkBlank(){const c=Object.assign(document.createElement('canvas'),{width:16,height:9});c.getContext('2d').fillRect(0,0,16,9);return c.captureStream(1).getVideoTracks()[0]}
 function tile(id,n,s,me){let t=$('t'+id);if(!t){t=document.createElement('div');t.className='t';t.id='t'+id;t.innerHTML=`<video autoplay playsinline ${me?'muted':''}></video><span>${esc(n)}</span>`;grid.append(t)}t.firstChild.srcObject=s}
